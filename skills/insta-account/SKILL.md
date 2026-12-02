@@ -5,7 +5,7 @@ description: >-
   account gets its own profile (audience, voice, language, offer, series, CTA
   rules), so one install can run a founder page, an agency page and a brand
   page without mixing them up. Use when the user says "set up my account",
-  "add another account", "switch to <account>", "for <account>", "which
+  "add another account", "switch to [account]", "for [account]", "which
   account", or runs any insta-* skill and no account is loaded yet.
 ---
 
