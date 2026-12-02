@@ -36,6 +36,18 @@ SENT_RE = re.compile(r"[^.!?\n]+[.!?]*")
 WORD_RE = re.compile(r"[A-Za-z']+")
 CONTRACTIONS = re.compile(r"\b\w+'(?:s|t|re|ve|ll|d|m)\b", re.IGNORECASE)
 PRONOUNS = re.compile(r"\b(i|me|my|mine|we|us|our|you|your)\b", re.IGNORECASE)
+# Romanised Hindi/Hinglish first and second person. Hinglish has no English
+# contractions, so without this list every Hinglish draft scored as machine.
+HINGLISH_PRONOUNS = re.compile(
+    r"\b(main|mai|mujhe|mujhse|mera|meri|mere|maine|hum|humne|humein|hume|"
+    r"hamara|hamari|hamare|humara|humari|humare|aap|aapka|aapki|aapke|aapko|aapne|"
+    r"aapse|tum|tumhara|tumhari|tumhare|tumne|tumko|apna|apni|apne)\b",
+    re.IGNORECASE)
+# Function words that mark a draft as Hinglish rather than English.
+HINGLISH_MARKERS = re.compile(
+    r"\b(hai|hain|hota|hoti|hote|nahi|nahin|kya|kyun|kaise|karo|kar|kiya|"
+    r"ka|ki|ke|ko|se|toh|bhi|yeh|ye|woh|wo|tha|thi|raha|rahe|rahi|hoon|hu|ek|aur)\b",
+    re.IGNORECASE)
 NUMBERS = re.compile(r"\b\d[\d,.]*%?\b|\$\d")
 PROPER = re.compile(r"(?<![.!?]\s)(?<!^)\b[A-Z][a-z]{2,}\b", re.MULTILINE)
 
@@ -125,7 +137,9 @@ def check_voice(text, lex):
         return 50.0, "too short to judge"
     per100 = 100 / len(w)
     contractions = len(CONTRACTIONS.findall(text)) * per100
-    person = len(PRONOUNS.findall(text)) * per100
+    person = (len(PRONOUNS.findall(text))
+              + len(HINGLISH_PRONOUNS.findall(text))) * per100
+    hinglish = len(HINGLISH_MARKERS.findall(text)) * per100 >= 8.0
     tells = 0
     names = []
     for s in lex["structures"]:
@@ -138,14 +152,23 @@ def check_voice(text, lex):
             names.append(s["id"])
     bullets = [len(b.split()) for b in re.findall(r"(?m)^\s*[-*•]\s+(.+)$", text)]
     uniform = (len(bullets) >= 3 and statistics.pstdev(bullets) < 1.6)
-    score = (scale(contractions, human=3.0, machine=0.0) * 0.35
-             + scale(person, human=8.0, machine=1.0) * 0.35
-             + clamp(100 - tells * 22) * 0.30)
+    if hinglish:
+        # No English contractions to count: person carries that weight.
+        score = (scale(person, human=8.0, machine=1.0) * 0.70
+                 + clamp(100 - tells * 22) * 0.30)
+    else:
+        score = (scale(contractions, human=3.0, machine=0.0) * 0.35
+                 + scale(person, human=8.0, machine=1.0) * 0.35
+                 + clamp(100 - tells * 22) * 0.30)
     if uniform:
         score -= 12
         names.append("uniform-bullets")
-    detail = (f"{contractions:.1f} contractions, {person:.1f} personal pronouns "
-              f"per 100 words, {tells} structural tell(s)")
+    if hinglish:
+        detail = (f"Hinglish: {person:.1f} personal pronouns per 100 words, "
+                  f"{tells} structural tell(s)")
+    else:
+        detail = (f"{contractions:.1f} contractions, {person:.1f} personal pronouns "
+                  f"per 100 words, {tells} structural tell(s)")
     if names:
         detail += " [" + ", ".join(names[:4]) + "]"
     return clamp(score), detail
