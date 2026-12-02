@@ -39,8 +39,10 @@ cp -r instagram-growth-os/skills/insta-* ~/.claude/skills/
 /plugin install instagram-growth-os
 ```
 
-**claude.ai (web / app):** zip any `skills/insta-*` folder and upload it in
-Settings → Capabilities → Skills. Start with `insta-account` and `insta-reel`.
+**claude.ai or Claude Desktop:** Customize → Plugins → Add → Add marketplace →
+Add from a repository. Paste `TechnocratsDigimate/instagram-growth-os` and sync,
+then open **Discover** and click **+** on the plugin card. All 10 skills install
+together. (The phone app can't add plugins, so do this on web or desktop.)
 
 Then spend 10 minutes on your account profile: run `/insta-account` and send
 Claude 3 of your own reels. Every skill reads it. Running more than one page
@@ -103,6 +105,7 @@ python3 skills/insta-humanize/humanize.py draft.txt --report
 python3 skills/insta-humanize/detect.py draft.txt         # human score
 python3 skills/insta-viral/swipe.py captured.tsv          # rank competitor reels
 python3 skills/insta-audit/audit.py export.csv --followers 185000
+python3 tests/test_hinglish.py                            # check the Hinglish scoring
 ```
 
 ### "Big following, no views?" Run the audit
